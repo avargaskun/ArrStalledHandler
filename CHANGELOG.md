@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.2](https://github.com/avargaskun/ArrStalledHandler/compare/v1.5.1...v1.5.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* exit cleanly on SIGTERM so docker stop no longer has to kill the container ([#26](https://github.com/avargaskun/ArrStalledHandler/issues/26)) ([595442e](https://github.com/avargaskun/ArrStalledHandler/commit/595442e92fe8d0e6e98428b6684a1458a2d86479))
+
 ## [1.5.1](https://github.com/avargaskun/ArrStalledHandler/compare/v1.5.0...v1.5.1) (2026-08-01)
 
 
