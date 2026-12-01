@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 import time
 import logging
+import signal
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -581,6 +582,11 @@ def start_health_server(port):
         logging.error(f"Failed to start health check server: {e}")
 # ---------------------------------
 
+def _exit_on_sigterm(signum, frame):
+    # As PID 1 in a container, an unhandled SIGTERM is ignored and docker stop has to SIGKILL us.
+    logging.info("Received SIGTERM, shutting down.")
+    raise SystemExit(0)
+
 def main():
     logging.basicConfig(
         level=logging.INFO,
@@ -589,6 +595,7 @@ def main():
     )
 
     load_dotenv()
+    signal.signal(signal.SIGTERM, _exit_on_sigterm)
 
     cfg = config.load_config()
     if cfg.verbose:
