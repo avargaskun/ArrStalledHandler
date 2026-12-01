@@ -64,6 +64,7 @@ def test_serves_on_configured_port(load_main):
 def _run_main_once(m, monkeypatch, cfg):
     """Run main() with a stubbed config, exiting the loop on the first sleep."""
     started = []
+    monkeypatch.setattr(m.signal, "signal", lambda *a: None)
     monkeypatch.setattr(m.config, "load_config", lambda *a, **k: cfg)
     monkeypatch.setattr(m.threading, "Thread", lambda **kwargs: started.append(kwargs) or _NoopThread())
 
@@ -199,3 +200,30 @@ def test_start_health_server_logs_failure(load_main, monkeypatch, caplog):
         m.start_health_server(1234)
 
     assert "Failed to start health check server" in caplog.text
+
+
+def test_main_registers_sigterm_handler(load_main, monkeypatch):
+    m = load_main({})
+    cfg = make_config(arr_apps=(), health_enabled=False)
+    registered = {}
+    monkeypatch.setattr(m.config, "load_config", lambda *a, **k: cfg)
+    monkeypatch.setattr(m.signal, "signal", lambda signum, handler: registered.update({signum: handler}))
+
+    def _stop(_seconds):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(m.time, "sleep", _stop)
+    m.main()
+
+    assert registered == {m.signal.SIGTERM: m._exit_on_sigterm}
+
+
+def test_sigterm_handler_exits_cleanly(load_main, caplog):
+    import logging
+
+    m = load_main({})
+    with caplog.at_level(logging.INFO), pytest.raises(SystemExit) as exc:
+        m._exit_on_sigterm(m.signal.SIGTERM, None)
+
+    assert exc.value.code == 0
+    assert "Received SIGTERM, shutting down." in caplog.text
